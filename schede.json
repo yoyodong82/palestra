@@ -34,7 +34,7 @@
       "esercizi": [
         { "nome": "Dip", "tipo": "rip", "serie": 3, "rip": "2-3", "pausa": "90\", poi 2'" },
         { "nome": "Spinte panca piana", "tipo": "kg", "serie": 4, "rip": "8-10", "pausa": "60\" dopo ogni serie", "coppia": "lat supina" },
-        { "nome": "Lat supina", "tipo": "kg", "serie": 4, "rip": "10, 8, 8, 6", "pausa": "60\" dopo ogni serie", "coppia": "spinte" },
+        { "nome": "Lat supina", "tipo": "kg", "serie": 4, "rip": "6, 8, 10, 12", "pausa": "60\" dopo ogni serie", "coppia": "spinte" },
         { "nome": "Low row presa prona", "tipo": "kg", "serie": 3, "rip": "8", "pausa": "90\"" },
         { "nome": "Bulgarian split squat", "tipo": "kg", "serie": 4, "rip": "8", "pausa": "90\"", "nota": "Ripetizioni per gamba" },
         { "nome": "Push down barra", "tipo": "kg", "serie": 3, "rip": "12", "pausa": "60\" dopo la coppia", "coppia": "bicipiti" },
