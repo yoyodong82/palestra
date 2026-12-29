@@ -1,0 +1,46 @@
+{
+  "ciclo": 1,
+  "schede": [
+    {
+      "id": "A",
+      "nome": "Tecnica e controllo",
+      "esercizi": [
+        { "nome": "Mobilità", "tipo": "spunta", "obiettivo": "Anca e caviglia, 3 giri" },
+        { "nome": "Trazioni", "tipo": "rip", "serie": 3, "rip": "1-2", "pausa": "90\"" },
+        { "nome": "Goblet squat", "tipo": "kg", "serie": 4, "rip": "6-8", "pausa": "90\"", "nota": "Discesa in 5 secondi" },
+        { "nome": "Military press manubri", "tipo": "kg", "serie": 4, "rip": "8", "pausa": "90\"" },
+        { "nome": "Lat machine", "tipo": "kg", "serie": 4, "rip": "6-8", "pausa": "90\"" },
+        { "nome": "Stacco rumeno manubri", "tipo": "kg", "serie": 3, "rip": "8-10", "pausa": "90\"" },
+        { "nome": "Push down corda", "tipo": "kg", "serie": 3, "rip": "12", "pausa": "60\" dopo la coppia", "coppia": "alzate laterali" },
+        { "nome": "Alzate laterali", "tipo": "kg", "serie": 3, "rip": "12-15", "pausa": "60\" dopo la coppia", "coppia": "push down" }
+      ]
+    },
+    {
+      "id": "B",
+      "nome": "Densità",
+      "esercizi": [
+        { "nome": "Spinte panca 30°", "tipo": "kg", "serie": 4, "rip": "6-8", "pausa": "90\"" },
+        { "nome": "Rematore petto appoggiato", "tipo": "kg", "serie": 5, "rip": "6", "pausa": "30-45\"" },
+        { "nome": "Push up a scala", "tipo": "rip", "serie": 3, "rip": "max", "obiettivo": "1 scala + 2 serie al 50%", "pausa": "60\"", "nota": "Serie 1: massimo raggiunto nella scala. Serie 2 e 3: la metà" },
+        { "nome": "Leg press", "tipo": "kg", "serie": 4, "rip": "6-8", "pausa": "60\"" },
+        { "nome": "Leg curl", "tipo": "kg", "serie": 3, "rip": "10-12", "pausa": "60\"" },
+        { "nome": "Polpacci", "tipo": "kg", "serie": 3, "rip": "12-15", "pausa": "45\" dopo la coppia", "coppia": "plank" },
+        { "nome": "Plank", "tipo": "secondi", "serie": 3, "rip": "30", "pausa": "45\" dopo la coppia", "coppia": "polpacci" }
+      ]
+    },
+    {
+      "id": "C",
+      "nome": "Carico progressivo",
+      "esercizi": [
+        { "nome": "Dip", "tipo": "rip", "serie": 3, "rip": "2-3", "pausa": "90\", poi 2'" },
+        { "nome": "Spinte panca piana", "tipo": "kg", "serie": 4, "rip": "8-10", "pausa": "60\" dopo ogni serie", "coppia": "lat supina" },
+        { "nome": "Lat supina", "tipo": "kg", "serie": 4, "rip": "10, 8, 8, 6", "pausa": "60\" dopo ogni serie", "coppia": "spinte" },
+        { "nome": "Low row presa prona", "tipo": "kg", "serie": 3, "rip": "8", "pausa": "90\"" },
+        { "nome": "Bulgarian split squat", "tipo": "kg", "serie": 4, "rip": "8", "pausa": "90\"", "nota": "Ripetizioni per gamba" },
+        { "nome": "Push down barra", "tipo": "kg", "serie": 3, "rip": "12", "pausa": "60\" dopo la coppia", "coppia": "bicipiti" },
+        { "nome": "Bicipiti manubri", "tipo": "kg", "serie": 3, "rip": "8", "pausa": "60\" dopo la coppia", "coppia": "push down" },
+        { "nome": "Side plank", "tipo": "secondi", "serie": 2, "rip": "20-30", "pausa": "30\"", "nota": "Secondi per lato" }
+      ]
+    }
+  ]
+}
