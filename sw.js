@@ -1,6 +1,6 @@
 /* Tiene una copia dell'app sul telefono, così si apre anche senza rete.
    Mostra subito la copia salvata e intanto scarica quella nuova. Le schede cercano prima la rete. */
-const CACHE = 'palestra-v1';
+const CACHE = 'palestra-v2';
 const FILE = ['./', 'index.html', 'stile.css', 'app.js', 'schede.json', 'manifest.webmanifest', 'icona-192.png', 'icona-512.png', 'barlow-400.woff2', 'barlow-600.woff2', 'barlow-condensed-700.woff2'];
 
 self.addEventListener('install', (e) => {

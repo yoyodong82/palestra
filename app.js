@@ -19,6 +19,9 @@ function scrivi(k, v) {
 let piano = leggi('piano', null);
 let storico = leggi('storico', []);   // sedute concluse
 let corso = leggi('corso', null);     // seduta aperta
+let foglio = leggi('foglio', null);    // collegamento al Foglio Google: indirizzo e chiave
+let inviate = leggi('inviate', []);   // sedute già arrivate nel Foglio
+let erroreInvio = '';
 let errorePiano = '';
 
 /* ---------- utilità ---------- */
@@ -190,7 +193,7 @@ function segno(stato) {
 }
 
 function serveExport() {
-  if (!storico.length) return false;
+  if (!storico.length || (foglio && !inAttesa().length)) return false;
   const da = leggi('export', null) || new Date(storico[0].data + 'T12:00').getTime();
   const nuove = !leggi('exportId', '') || storico[storico.length - 1].id !== leggi('exportId', '');
   return nuove && Date.now() - da > GIORNI_EXPORT * 864e5;
@@ -240,14 +243,17 @@ async function cambiaScheda(id) {
     if (!concludi()) return;
   } else if (Object.keys(corso.bozze).length && !await chiedi(`I valori non salvati della scheda ${corso.scheda} andranno persi.`, `Apri la ${id}`)) return;
   apri(id); scrivi('corso', corso); disegna(); scrollTo(0, 0);
+  invia();
 }
 async function termina() {
   const s = trovaScheda(corso.scheda);
   const m = s.esercizi.filter((e) => !corso.esercizi[e.nome]).length;
   if (m && !await chiedi(`${m === 1 ? 'Un esercizio non è stato salvato' : m + ' esercizi non sono stati salvati'}. Termino lo stesso la scheda ${s.id}?`, 'Termina')) return;
   if (!concludi()) return;
-  avviso(`Scheda ${s.id} salvata. La prossima è la ${corso.scheda}`);
+  const dopo = `La prossima è la ${corso.scheda}`;
+  avviso(`Scheda ${s.id} salvata. ${dopo}`);
   disegna(); scrollTo(0, 0);
+  if (foglio) avviso(await invia() ? `Scheda ${s.id} salvata e inviata al Foglio. ${dopo}` : `Scheda ${s.id} salvata sul telefono, da inviare al Foglio. ${dopo}`);
 }
 
 function vistaEsercizio(i) {
@@ -315,19 +321,21 @@ function vistaEsercizio(i) {
 }
 
 function vistaStorico() {
+  const attesa = new Set(foglio ? inAttesa().map((s) => s.id) : []);
   app.innerHTML = `
     <div class="barra"><button type="button" class="link" id="indietro">${freccia}Scheda del giorno</button></div>
     <h1>Storico</h1>
     ${storico.length ? `<ul class="elenco">${[...storico].reverse().map((s) => {
       const n = Object.keys(s.esercizi).length;
-      return `<li><button type="button" class="riga" data-id="${esc(s.id)}"><span class="disco piccolo" style="--c:${colore(s.scheda)}">${esc(s.scheda)}</span><span class="centro"><strong>${esc(giorno(s.data))}</strong><span class="tenue">${n === 1 ? '1 esercizio' : n + ' esercizi'}, ciclo ${s.ciclo}</span></span></button></li>`;
+      return `<li><button type="button" class="riga" data-id="${esc(s.id)}"><span class="disco piccolo" style="--c:${colore(s.scheda)}">${esc(s.scheda)}</span><span class="centro"><strong>${esc(giorno(s.data))}</strong><span class="tenue">${n === 1 ? '1 esercizio' : n + ' esercizi'}, ciclo ${s.ciclo}${attesa.has(s.id) ? ', da inviare' : ''}</span></span></button></li>`;
     }).join('')}</ul>` : '<p class="tenue">Qui compariranno gli allenamenti terminati.</p>'}
     <div class="fondo">
-      <div class="tenue">Il file si apre in Excel e serve anche da copia di sicurezza.</div>
-      <button type="button" class="primario" id="esporta" ${storico.length ? '' : 'disabled'}>Esporta CSV</button>
+      <button type="button" class="primario" id="vai-foglio">${!foglio ? 'Collega Foglio Google' : attesa.size ? `Foglio Google: ${attesa.size} da inviare` : 'Foglio Google: tutto inviato'}</button>
+      <button type="button" class="secondario" id="esporta" ${storico.length ? '' : 'disabled'}>Esporta CSV</button>
       <button type="button" class="secondario" id="ripristina">Ripristina da un file</button>
     </div>`;
   $('indietro').onclick = indietro;
+  $('vai-foglio').onclick = () => vai('foglio');
   $('esporta').onclick = esporta;
   $('ripristina').onclick = () => { $('file').value = ''; $('file').click(); };
   app.querySelectorAll('[data-id]').forEach((b) => { b.onclick = () => vai('seduta/' + b.dataset.id); });
@@ -343,13 +351,114 @@ function vistaSeduta(id) {
     <div class="fondo"><button type="button" class="secondario" id="elimina">Elimina questa seduta</button></div>`;
   $('indietro').onclick = indietro;
   $('elimina').onclick = async () => {
-    if (!await chiedi(`Elimino la scheda ${s.scheda} del ${giorno(s.data).toLowerCase()}? Non si può annullare.`, 'Elimina')) return;
+    if (!await chiedi(`Elimino la scheda ${s.scheda} del ${giorno(s.data).toLowerCase()}? Non si può annullare.${foglio && inviate.includes(id) ? ' Nel Foglio Google le righe vanno cancellate a mano.' : ''}`, 'Elimina')) return;
     const resto = storico.filter((x) => x.id !== id);
     if (!scrivi('storico', resto)) return;
     storico = resto;
     if (!fatti() && !Object.keys(corso.bozze).length) { apri(prossima()); scrivi('corso', corso); }
     indietro();
   };
+}
+
+/* ---------- Foglio Google ---------- */
+const inAttesa = () => { const f = new Set(inviate); return storico.filter((s) => !f.has(s.id)); };
+const ERRORI = {
+  chiave: 'la chiave non è quella giusta',
+  prepara: 'nello script va eseguita la funzione "prepara"',
+  rete: 'nessuna connessione, riprovo più tardi',
+  risposta: 'risposta non valida: controlla che l\'accesso allo script sia "Chiunque"'
+};
+async function spedisci(dove, sedute) {
+  const stop = new AbortController();
+  const t = setTimeout(() => stop.abort(), 40000);
+  let testo;
+  try {
+    // text/plain evita la richiesta preliminare che lo script di Google non sa gestire
+    const r = await fetch(dove.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ chiave: dove.chiave, sedute }), signal: stop.signal });
+    testo = await r.text();
+  } catch (e) { throw new Error('rete'); } finally { clearTimeout(t); }
+  let o;
+  try { o = JSON.parse(testo); } catch (e) { throw new Error('risposta'); }
+  if (!o.ok) throw new Error(o.errore || 'risposta');
+  return o.ricevute || [];
+}
+let invioInCorso = null;
+function invia() {
+  if (!foglio || !inAttesa().length) return Promise.resolve(true);
+  if (!invioInCorso) {
+    invioInCorso = (async () => {
+      const dove = foglio;
+      try {
+        let coda;
+        while (foglio === dove && (coda = inAttesa()).length) {
+          const ok = await spedisci(dove, coda.slice(0, 20));
+          if (foglio !== dove) return false;
+          const prima = coda.length;
+          inviate = [...new Set(inviate.concat(ok))];
+          scrivi('inviate', inviate);
+          if (inAttesa().length >= prima) throw new Error('risposta');
+        }
+        erroreInvio = '';
+        return true;
+      } catch (e) {
+        erroreInvio = ERRORI[e.message] || 'il Foglio non ha risposto correttamente, riprovo più tardi';
+        return false;
+      } finally {
+        invioInCorso = null;
+        if (/^#(storico|foglio)$/.test(location.hash) && !($('codice') && $('codice').value)) disegna();
+      }
+    })();
+  }
+  return invioInCorso;
+}
+function vistaFoglio() {
+  const n = inAttesa().length;
+  app.innerHTML = `
+    <div class="barra"><button type="button" class="link" id="indietro">${freccia}Storico</button></div>
+    <h1>Foglio Google</h1>
+    ${foglio ? `<div class="ultima"><strong>Collegato</strong><br>${n ? (n === 1 ? 'Una seduta' : n + ' sedute') + ' da inviare' : 'Tutte le sedute sono state inviate'}${erroreInvio ? '<br>Ultimo invio non riuscito: ' + esc(erroreInvio) : ''}</div>
+    <p class="tenue">Le sedute partono da sole quando termini una scheda. Senza rete restano in attesa.</p>
+    <div class="fondo">
+      ${n ? '<button type="button" class="primario" id="ora">Invia ora</button>' : ''}
+      <button type="button" class="secondario" id="tutto" ${storico.length ? '' : 'disabled'}>Invia di nuovo tutto</button>
+      <button type="button" class="secondario" id="scollega">Scollega</button>
+    </div>` : `<div class="campo-nota"><label for="codice">Incolla qui l'indirizzo dello script e la chiave, anche insieme</label><textarea id="codice" rows="6" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec&#10;pal-..."></textarea></div>
+    <p class="tenue">Restano solo su questo telefono. Al collegamento vengono inviate anche le sedute già presenti nello Storico.</p>
+    <div class="fondo"><button type="button" class="primario" id="collega">Collega</button></div>`}`;
+  $('indietro').onclick = indietro;
+  if ($('collega')) $('collega').onclick = async (ev) => {
+    const t = $('codice').value;
+    const url = t.match(/https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec/);
+    const chiave = t.match(/pal-[0-9a-f]{32}/i);
+    if (!url) return avviso('Manca l\'indirizzo: deve finire con /exec');
+    if (!chiave) return avviso('Manca la chiave: inizia con pal-');
+    const nuovo = { url: url[0], chiave: chiave[0].toLowerCase() };
+    const b = ev.target; b.disabled = true; b.textContent = 'Controllo...';
+    try { await spedisci(nuovo, []); } catch (e) {
+      b.disabled = false; b.textContent = 'Collega';
+      return avviso('Non collegato: ' + (ERRORI[e.message] || 'il Foglio non risponde'));
+    }
+    if (!scrivi('foglio', nuovo)) return;
+    foglio = nuovo; inviate = []; scrivi('inviate', inviate); erroreInvio = '';
+    const quante = inAttesa().length;
+    const ok = await invia();
+    avviso(!ok ? 'Collegato, ma invio non riuscito' : quante ? `Collegato: ${quante === 1 ? 'una seduta inviata' : quante + ' sedute inviate'}` : 'Collegato');
+    if (location.hash === '#foglio') { if ($('codice')) $('codice').value = ''; disegna(); }
+  };
+  if ($('ora')) $('ora').onclick = inviaOra;
+  if ($('tutto')) $('tutto').onclick = async () => {
+    if (!await chiedi('Rimando tutto lo Storico? Le sedute già presenti nel Foglio non vengono duplicate.', 'Invia')) return;
+    inviate = []; scrivi('inviate', inviate); inviaOra();
+  };
+  if ($('scollega')) $('scollega').onclick = async () => {
+    if (!await chiedi('Scollego il Foglio? I dati già inviati restano lì. Per ricollegarlo servono indirizzo e chiave.', 'Scollega')) return;
+    foglio = null; inviate = []; erroreInvio = '';
+    scrivi('foglio', null); scrivi('inviate', []); disegna();
+  };
+}
+async function inviaOra() {
+  avviso('Invio in corso...');
+  avviso(await invia() ? 'Dati inviati al Foglio' : 'Non inviato: ' + erroreInvio);
 }
 
 /* ---------- CSV ---------- */
@@ -427,14 +536,14 @@ $('file').onchange = async (ev) => {
   if (!scrivi('storico', tutto)) return;
   storico = tutto; ordina(); scrivi('storico', storico);
   if (!fatti() && !Object.keys(corso.bozze).length) { apri(prossima()); scrivi('corso', corso); }
-  avviso('Dati ripristinati'); disegna();
+  avviso('Dati ripristinati'); disegna(); invia();
 };
 
 /* ---------- navigazione: funziona anche il tasto indietro del telefono ---------- */
 let passi = 0;
 function vai(h) { passi++; location.hash = h; }
 function indietro() {
-  if (passi > 0) { passi--; history.back(); } else { location.replace('#' + (location.hash.startsWith('#seduta') ? 'storico' : '')); }
+  if (passi > 0) { passi--; history.back(); } else { location.replace('#' + (/^#(seduta|foglio)/.test(location.hash) ? 'storico' : '')); }
 }
 function disegna() {
   if (!piano || !corso) {
@@ -445,6 +554,7 @@ function disegna() {
   const [v, x] = location.hash.slice(1).split('/');
   if (v === 'es') vistaEsercizio(+x);
   else if (v === 'storico') vistaStorico();
+  else if (v === 'foglio') vistaFoglio();
   else if (v === 'seduta') vistaSeduta(x);
   else { passi = 0; vistaScheda(); }
 }
@@ -454,7 +564,9 @@ document.addEventListener('visibilitychange', async () => {
   const prima = JSON.stringify(corso);
   preparaCorso();
   if (JSON.stringify(corso) !== prima) disegna();
+  invia();
 });
+addEventListener('online', () => { invia(); });
 
 (async function avvio() {
   if (location.hash && !piano) location.replace('#');
@@ -466,6 +578,7 @@ document.addEventListener('visibilitychange', async () => {
     // non ridisegnare sotto le dita se si sta già compilando un esercizio
     if (!location.hash.startsWith('#es')) disegna();
   }
+  invia();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

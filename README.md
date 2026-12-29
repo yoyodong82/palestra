@@ -21,6 +21,10 @@ Campi di un esercizio:
 
 Tra un esercizio e l'altro serve la virgola, dopo l'ultimo no. Il simbolo dei secondi si scrive `\"`. In caso di errore l'app lo segnala e continua a usare l'ultima versione valida.
 
+## Foglio Google
+
+Con **Storico > Collega Foglio Google** ogni scheda terminata viene inviata al tuo Foglio. Indirizzo e chiave restano solo sul telefono: non scriverli mai in questo repository.
+
 ## Copia dei dati
 
 Storico > **Esporta CSV** crea un file per Excel, che serve anche da backup. Conserva il file originale e lavora in Excel su una copia. **Ripristina da un file** aggiunge le sedute mancanti senza toccare quelle presenti.
